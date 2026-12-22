@@ -1,0 +1,65 @@
+# Spite for VS Code
+
+Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
+
+![fallback and crash lines are faded](images/muted_guards.png)
+
+## What it does
+
+- **Go to definition** (F12, Ctrl+click) on classes, functions, attributes, locals, parameters, enum values, tags and
+  their attributes, names inside `"{holes}"`, and `load` lines. It follows types through calls, generics, unions,
+  setters and getters, and templates: `monsters.filter_alive()` goes to `List.filter_member`.
+- **Muted `fallback` and `crash`**: guards are faded so the lines that do the work stand out.
+  `Spite: Toggle Muted fallback and crash Lines` switches it.
+- **Find all references**, **go to type definition**, and **rename** for locals and parameters.
+- **Hover** with the signature, and the markdown section the comment above it links to.
+- **Completion** and **parameter hints**, plus a few snippets.
+- **Outline**, breadcrumbs, and **symbol search** over the workspace (Ctrl+T).
+- **Links** on `load` paths and on `# docs/page.md#section` comments.
+- **Compiler errors in the editor**: `Spite: Check Program` runs `spite --check`. The compiler also formats and fixes
+  the program's files on the disk, so running it on save is off until `spite.checkOnSave` is set.
+- **Highlighting** for the whole language, tags and text holes included.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `spite.mutedGuards.enabled` | `true` | fade `fallback` and `crash` |
+| `spite.mutedGuards.opacity` | `0.45` | how visible they stay, `1` is not faded |
+| `spite.checkOnSave` | `false` | run `spite --check` on every save |
+| `spite.checkArguments` | `[]` | more flags for it, such as `--client` |
+| `spite.compilerPath` | | the compiler, `spite` from the PATH when empty |
+| `spite.standardLibraryPath` | | the library's source, looked for beside the compiler and in the workspace when empty |
+| `spite.index.exclude` | `**/{.spite,.git,node_modules}/**` | files the index skips; add folders of worktrees here |
+| `spite.index.maximumFiles` | `10000` | the most files the index reads |
+
+## Limits
+
+- The standard library built into `spite.exe` has no files to open: its names resolve only when its source is found.
+- Where a value's type cannot be worked out, F12 lists every member of the program with that name.
+- A folder with no file of its own is still a class: going to it lists the classes it holds.
+- Attributes and functions are not renamed, since a template call can spell their names (`filter_alive`).
+
+## Working on it
+
+There is no build step. Press F5 in this folder to open `samples/` in a development window.
+
+```sh
+npm install
+npm test                 # parser, resolver and grammar
+npm run test:editor      # inside the installed VS Code, with a profile of its own
+node test/coverage.js <folder> --misses   # how many names of real code resolve
+npm run package          # makes the .vsix
+```
+
+| | |
+|---|---|
+| `src/parser.js` | tokens and declarations of one file |
+| `src/project.js` | which files make a program: folders, `load` lines, the library |
+| `src/analysis.js` | what a name means, its type and its uses |
+| `src/check.js` | runs the compiler |
+| `src/extension.js` | hands all of it to VS Code |
+
+## License
+
+MIT

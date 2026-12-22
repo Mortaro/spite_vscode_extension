@@ -1,0 +1,469 @@
+{
+  "name": "Spite",
+  "scopeName": "source.spite",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#enum-symbols"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#codegen-values"
+    },
+    {
+      "include": "#loads"
+    },
+    {
+      "include": "#type-declarations"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#tags"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#symbol-annotations"
+    },
+    {
+      "include": "#dollar-annotations"
+    },
+    {
+      "include": "#type-annotations"
+    },
+    {
+      "include": "#generic-types"
+    },
+    {
+      "include": "#function-calls"
+    },
+    {
+      "include": "#symbol-keyword"
+    },
+    {
+      "include": "#type-names"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#accessor"
+    },
+    {
+      "include": "#annotations"
+    },
+    {
+      "include": "#identifiers"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "match": "#.*$",
+      "name": "comment.line.number-sign.spite"
+    },
+    "strings": {
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.spite",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.spite"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.spite"
+        }
+      },
+      "patterns": [
+        {
+          "match": "\\\\([abefnrtv'\"\\\\]|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4})",
+          "name": "constant.character.escape.spite"
+        },
+        {
+          "match": "\\\\.",
+          "name": "invalid.illegal.unknown-escape.spite"
+        },
+        {
+          "include": "#holes"
+        }
+      ]
+    },
+    "enum-symbols": {
+      "match": "(')([A-Za-z_][A-Za-z0-9_]*)(')",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.symbol.begin.spite"
+        },
+        "2": {
+          "name": "constant.other.enum.symbol.spite"
+        },
+        "3": {
+          "name": "punctuation.definition.symbol.end.spite"
+        }
+      }
+    },
+    "numbers": {
+      "match": "\\b\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?\\b",
+      "name": "constant.numeric.spite"
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "(?<!\\.)\\b(fallback|crash)\\b",
+          "name": "keyword.control.guard.spite"
+        },
+        {
+          "match": "(?<!\\.)\\b(return|if|else|while|switch)\\b",
+          "name": "keyword.control.spite"
+        },
+        {
+          "match": "(?<!\\.)\\b(var|func|type|enum|union|generic)\\b",
+          "name": "keyword.control.declaration.spite"
+        },
+        {
+          "match": "^\\s*(singleton)\\s*$",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.singleton.spite"
+            }
+          }
+        },
+        {
+          "match": "(?<!\\.)\\b(this)\\b",
+          "name": "variable.language.this.spite"
+        },
+        {
+          "match": "(?<!\\.)\\b(and|or|not)\\b",
+          "name": "keyword.operator.logical.spite"
+        },
+        {
+          "match": "(?<!\\.)\\b(null|true|false)\\b",
+          "name": "constant.language.spite"
+        }
+      ]
+    },
+    "codegen-values": {
+      "match": "(\\$)([A-Za-z_]\\w*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.variable.codegen.spite"
+        },
+        "2": {
+          "name": "variable.other.codegen.spite"
+        }
+      }
+    },
+    "type-declarations": {
+      "match": "^\\s*(enum|union|type)\\s+([A-Z]\\w*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.spite"
+        },
+        "2": {
+          "name": "entity.name.type.spite"
+        }
+      }
+    },
+    "functions": {
+      "begin": "\\b(func)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.spite"
+        },
+        "2": {
+          "name": "entity.name.function.spite"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#meta-symbol-parameters"
+        },
+        {
+          "include": "#symbol-annotations"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "include": "#dollar-annotations"
+        },
+        {
+          "include": "#type-annotations"
+        },
+        {
+          "include": "#annotations"
+        },
+        {
+          "include": "#symbol-keyword"
+        },
+        {
+          "include": "#generic-types"
+        },
+        {
+          "include": "#type-names"
+        },
+        {
+          "include": "#codegen-values"
+        }
+      ]
+    },
+    "meta-symbol-parameters": {
+      "match": "([a-z_]\\w*)(?=\\s*:\\s*(?:Symbol|(?:Spite\\.)?(?:AttributeDeclaration|FunctionDeclaration|Argument))\\b)",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.metaprogramming.spite"
+        }
+      }
+    },
+    "parameters": {
+      "match": "([a-z_][a-z0-9_]*)(?=\\s*:)",
+      "captures": {
+        "1": {
+          "name": "variable.parameter.spite"
+        }
+      }
+    },
+    "symbol-annotations": {
+      "match": "(:\\s*)([a-z_][a-z0-9_]*)\\.(class)\\b",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.annotation.spite"
+        },
+        "2": {
+          "name": "entity.name.function.metaprogramming.spite"
+        },
+        "3": {
+          "name": "support.class.reflection.spite"
+        }
+      }
+    },
+    "dollar-annotations": {
+      "match": "(:\\s*)(\\$[a-z_][a-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.annotation.spite"
+        },
+        "2": {
+          "name": "variable.other.codegen.spite"
+        }
+      }
+    },
+    "type-annotations": {
+      "match": "(:\\s*)([A-Z]\\w*(?:\\.[A-Z]\\w*)*)\\b(?!<|\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.annotation.spite"
+        },
+        "2": {
+          "name": "support.class.type.spite"
+        }
+      }
+    },
+    "symbol-keyword": {
+      "match": "\\b(Symbol|AttributeDeclaration|FunctionDeclaration)\\b",
+      "name": "support.class.metaprogramming.spite"
+    },
+    "generic-types": {
+      "begin": "\\b([A-Z]\\w*(?:\\.[A-Z]\\w*)*)(<)",
+      "beginCaptures": {
+        "1": {
+          "name": "support.class.type.spite"
+        },
+        "2": {
+          "name": "punctuation.definition.typeparams.begin.spite"
+        }
+      },
+      "end": "(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.typeparams.end.spite"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#generic-types"
+        },
+        {
+          "include": "#type-names-bare"
+        },
+        {
+          "include": "#codegen-values"
+        },
+        {
+          "include": "#enum-symbols"
+        },
+        {
+          "include": "#literals-in-typeparams"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.typeparams.spite"
+        },
+        {
+          "include": "#identifiers"
+        }
+      ]
+    },
+    "type-names-bare": {
+      "match": "\\b[A-Z][A-Za-z0-9_]*(?:\\.[A-Z][A-Za-z0-9_]*)*\\b",
+      "name": "support.class.type.spite"
+    },
+    "literals-in-typeparams": {
+      "match": "\\b(null|true|false)\\b",
+      "name": "constant.language.spite"
+    },
+    "type-names": {
+      "match": "\\b[A-Z]\\w*(?:\\.[A-Z]\\w*)*\\b(?!\\s*\\(|<)",
+      "name": "support.class.type.spite"
+    },
+    "annotations": {
+      "match": ":",
+      "name": "punctuation.definition.annotation.spite"
+    },
+    "function-calls": {
+      "match": "\\b(?:([A-Z]\\w*(?:\\.[A-Z]\\w*)*)|([a-z_]\\w*))\\s*(?=\\()",
+      "captures": {
+        "1": {
+          "name": "support.class.type.spite"
+        },
+        "2": {
+          "name": "entity.name.function.spite"
+        }
+      }
+    },
+    "operators": {
+      "match": "===|!==|==|!=|<=|>=|\\?|[+\\-*/%=<>]",
+      "name": "keyword.operator.spite"
+    },
+    "accessor": {
+      "match": "\\.",
+      "name": "punctuation.accessor.spite"
+    },
+    "identifiers": {
+      "match": "\\b[a-z_][a-z0-9_]*\\b",
+      "name": "variable.other.spite"
+    },
+    "holes": {
+      "name": "meta.interpolation.spite",
+      "begin": "\\{",
+      "end": "\\}|(?=$)",
+      "contentName": "source.spite.embedded",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.spite"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.spite"
+        }
+      },
+      "patterns": [
+        {
+          "include": "$self"
+        }
+      ]
+    },
+    "loads": {
+      "match": "^\\s*(load|preload)(?=\\s+\")",
+      "captures": {
+        "1": {
+          "name": "keyword.control.import.spite"
+        }
+      }
+    },
+    "tags": {
+      "begin": "(?<![\\w)\\]])(</?)(?:([A-Z]\\w*(?:\\.[A-Z]\\w*)*)|([a-z_]\\w*))(?=[\\s/>]|$)",
+      "end": "(/?>)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.spite"
+        },
+        "2": {
+          "name": "entity.name.tag.class.spite support.class.component.spite"
+        },
+        "3": {
+          "name": "entity.name.tag.spite"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.end.spite"
+        }
+      },
+      "name": "meta.tag.spite",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#enum-symbols"
+        },
+        {
+          "name": "meta.embedded.expression.spite",
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.begin.spite"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.spite"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#nested-braces"
+            },
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "match": "[a-z_]\\w*",
+          "name": "entity.other.attribute-name.spite"
+        },
+        {
+          "match": "=",
+          "name": "keyword.operator.assignment.spite"
+        }
+      ]
+    },
+    "nested-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#nested-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    }
+  }
+}

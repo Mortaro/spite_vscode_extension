@@ -1,0 +1,7 @@
+func line(length: Integer): String {
+    var drawn = ""
+    while drawn.length() < length {
+        drawn = "{drawn}-"
+    }
+    return drawn
+}

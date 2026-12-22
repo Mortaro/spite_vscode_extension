@@ -1,0 +1,149 @@
+{
+  "name": "spite-language",
+  "displayName": "Spite",
+  "description": "Language support for Spite: go to definition, references, hover, completion, compiler errors, highlighting, and fallback/crash lines you can skim past.",
+  "version": "0.1.0",
+  "publisher": "spite-lang",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "spite",
+    "language",
+    "syntax",
+    "highlighting",
+    "metaprogramming"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "spite",
+        "aliases": [
+          "Spite",
+          "spite"
+        ],
+        "extensions": [
+          ".spite"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "spite",
+        "scopeName": "source.spite",
+        "path": "./syntaxes/spite.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "spite",
+        "path": "./snippets/spite.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "spite.check",
+        "title": "Check Program",
+        "category": "Spite"
+      },
+      {
+        "command": "spite.toggleMutedGuards",
+        "title": "Toggle Muted fallback and crash Lines",
+        "category": "Spite"
+      }
+    ],
+    "configuration": {
+      "title": "Spite",
+      "properties": {
+        "spite.mutedGuards.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Fade fallback and crash statements so the lines that do the work stand out."
+        },
+        "spite.mutedGuards.opacity": {
+          "type": "number",
+          "default": 0.45,
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "How visible fallback and crash statements stay: 1 is not faded at all."
+        },
+        "spite.standardLibraryPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Folder that holds the standard library's \"common\" and system folders. Empty looks beside the compiler on the PATH and in the workspace."
+        },
+        "spite.compilerPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "The Spite compiler. Empty uses \"spite\" from the PATH."
+        },
+        "spite.checkOnSave": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Run `spite --check` on every save. The compiler also formats and fixes the program's files on the disk."
+        },
+        "spite.checkArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "More flags for `spite --check`, such as `--client`."
+        },
+        "spite.index.exclude": {
+          "type": "string",
+          "default": "**/{.spite,.git,node_modules}/**",
+          "description": "Files the workspace index leaves out."
+        },
+        "spite.index.maximumFiles": {
+          "type": "number",
+          "default": 10000,
+          "description": "The most files the workspace index reads. The program of an open file is always read."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[spite]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/language.test.js test/grammar.test.js",
+    "test:editor": "node test/editor/run.js",
+    "package": "vsce package"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mortaro/spite_vscode_extension.git"
+  },
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:spite",
+    "workspaceContains:**/*.spite"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Running the Spite compiler needs a trusted workspace.",
+      "restrictedConfigurations": [
+        "spite.compilerPath",
+        "spite.checkArguments"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  }
+}

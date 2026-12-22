@@ -1,0 +1,73 @@
+{
+  "Function": {
+    "prefix": "func",
+    "body": [
+      "func ${1:name}($2) {",
+      "    $0",
+      "}"
+    ],
+    "description": "A function"
+  },
+  "Function with an answer": {
+    "prefix": "funcr",
+    "body": [
+      "func ${1:name}($2): ${3:Type} {",
+      "    return $0",
+      "}"
+    ],
+    "description": "A function that answers a value"
+  },
+  "If": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "    $0",
+      "}"
+    ],
+    "description": "if"
+  },
+  "While over a list": {
+    "prefix": "whilei",
+    "body": [
+      "var ${1:index} = 0",
+      "while $1 < ${2:items}.count() {",
+      "    var ${3:item} = $2[$1]",
+      "    $0",
+      "    $1 = $1 + 1",
+      "}"
+    ],
+    "description": "Walk a list by index"
+  },
+  "Switch": {
+    "prefix": "switch",
+    "body": [
+      "switch ${1:value} {",
+      "    ${2:case}: $0",
+      "}"
+    ],
+    "description": "switch"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Name} {",
+      "    '${2:value}'",
+      "}"
+    ],
+    "description": "An enum"
+  },
+  "Type": {
+    "prefix": "type",
+    "body": [
+      "type ${1:Name} {",
+      "    ${2:attribute}: ${3:Type}",
+      "}"
+    ],
+    "description": "A type"
+  },
+  "Load": {
+    "prefix": "load",
+    "body": "load \"${1:folder}\"",
+    "description": "Load a folder"
+  }
+}

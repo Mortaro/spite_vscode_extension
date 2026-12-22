@@ -1,0 +1,18 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+var name: String
+var health: Integer
+
+func Monster(new_name: String, new_health: Integer) {
+    name = new_name
+    health = new_health
+}
+
+# notes.md#alive
+func alive(): Boolean {
+    return health > 0
+}

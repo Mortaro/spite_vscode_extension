@@ -1,0 +1,25 @@
+var console = Console()
+
+# notes.md#what-to-try
+func Demo() {
+    load "../tools"
+    var arena = Arena()
+    var troll = Monster("troll", 10)
+    arena.enter(troll)
+    var ghost = Monster("ghost", 0)
+    ghost.mood = 'angry'
+    arena.enter(ghost)
+    var living = arena.monsters.filter_alive()
+    var first = living[0]
+    crash first
+    var line = Ruler().line(12)
+    console.print("first is {first.name}", line)
+    report(arena, "ghost")
+}
+
+func report(arena: Arena, name: String) {
+    var found = arena.find(name)
+    fallback found
+    fallback found.mood == 'angry' and not found.alive()
+    console.print("{found.name} has {found.health} health")
+}

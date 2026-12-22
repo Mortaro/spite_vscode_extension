@@ -1,0 +1,10 @@
+var monsters = List<Monster>()
+
+func enter(monster: Monster) {
+    monsters.append(monster)
+}
+
+func find(name: String): Monster? {
+    fallback monsters.count() > 0
+    return monsters.find_by_name(name)
+}
