@@ -8,19 +8,18 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 
 ## Installation
 
-You need [VS Code](https://code.visualstudio.com) 1.75 or newer, [Git](https://git-scm.com) and
-[Node.js](https://nodejs.org) 22 or newer. The extension is not on the Marketplace, so you package it yourself:
+You need [VS Code](https://code.visualstudio.com) 1.75 or newer. The extension is not on the Marketplace.
 
-```sh
-git clone https://github.com/Mortaro/spite_vscode_extension.git
-cd spite_vscode_extension
-npm install
-npx vsce package --out spite.vsix
-code --install-extension spite.vsix --force
-```
+1. Download [`spite.vsix`](https://github.com/Mortaro/spite_vscode_extension/releases/latest/download/spite.vsix) from
+   the [latest release](https://github.com/Mortaro/spite_vscode_extension/releases/latest).
+2. In the folder you downloaded it to, run:
 
-Then run `Developer: Reload Window` from the command palette (Ctrl+Shift+P) and open the folder of a Spite program.
-If `code` is not found, use `Extensions: Install from VSIX...` in the command palette and pick `spite.vsix`.
+   ```sh
+   code --install-extension spite.vsix --force
+   ```
+
+   If `code` is not found, use `Extensions: Install from VSIX...` in the command palette (Ctrl+Shift+P) and pick the file.
+3. Run `Developer: Reload Window` from the command palette and open the folder of a Spite program.
 
 **The compiler** is needed only by the run buttons and `Spite: Check Program`.
 [Getting started](https://github.com/Mortaro/spite/blob/master/documentation/getting_started.md) installs it. If `spite`
@@ -30,9 +29,21 @@ is not on your PATH, set `spite.compilerPath` to it.
 in the workspace or beside the compiler. Otherwise clone [Spite](https://github.com/Mortaro/spite) and set
 `spite.standardLibraryPath` to its `standard_library` folder.
 
-**To update**, run `git pull` in the clone, then the last three commands again, and reload the window.
+**To update**, download the newest `spite.vsix` and do the same again.
 
 **To uninstall**, run `code --uninstall-extension spite-lang.spite-language`.
+
+### From source
+
+This needs [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer.
+
+```sh
+git clone https://github.com/Mortaro/spite_vscode_extension.git
+cd spite_vscode_extension
+npm install
+npx vsce package --out spite.vsix
+code --install-extension spite.vsix --force
+```
 
 ## What it does
 
