@@ -6,6 +6,7 @@
 - Places named by crash reports open from the terminal.
 - Color swatches.
 - Type hints, off by default. Hover now says when a type may be null (`Monster?`).
+- A `.spite` folder at the top of a drive no longer makes the extension read the whole drive.
 
 ## 0.1.0 — 2026-12-22
 

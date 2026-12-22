@@ -194,3 +194,11 @@ test('finds the lines a crash report names', () => {
   assert.deepStrictEqual(resolvePlace(project, 'other/monster.spite', entry), []);
   if (library) assert.ok(fs.existsSync(resolvePlace(project, 'spite_standard_library://common/spite/list.spite', entry)[0]));
 });
+
+test('never takes a whole drive for a program', (t) => {
+  const drive = path.parse(samples).root;
+  const alone = path.join(drive, 'nowhere', 'broken', 'broken.spite');
+  const real = fs.existsSync;
+  t.mock.method(fs, 'existsSync', (p) => p === path.join(drive, '.spite') || p === alone || real(p));
+  assert.strictEqual(new Project().rootOf(alone), path.dirname(alone));
+});

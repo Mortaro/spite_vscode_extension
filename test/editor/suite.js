@@ -8,8 +8,12 @@ exports.run = async () => {
   const lines = [];
   const failures = [];
   const step = async (name, body) => {
-    try { await body(); lines.push(`ok   ${name}`); } catch (error) { failures.push(name); lines.push(`FAIL ${name}: ${error.stack}`); }
+    const start = Date.now();
+    try { await body(); lines.push(`ok   ${name} (${Date.now() - start} ms)`); } catch (error) { failures.push(name); lines.push(`FAIL ${name}: ${error.stack}`); }
+    fs.writeFileSync(process.env.SPITE_REPORT, lines.join('\n')); // kept as it goes, so a run that hangs shows where
   };
+  lines.push(`editor ready after ${Math.round(process.uptime() * 1000)} ms`);
+  fs.writeFileSync(process.env.SPITE_REPORT, lines.join('\n'));
   const uri = vscode.Uri.file(path.join(__dirname, '..', '..', 'samples', 'demo', 'demo.spite'));
   const document = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(document);
@@ -109,6 +113,5 @@ exports.run = async () => {
     await vscode.commands.executeCommand('spite.toggleMutedGuards');
     assert.strictEqual(vscode.workspace.getConfiguration('spite').get('mutedGuards.enabled'), false);
   });
-  fs.writeFileSync(process.env.SPITE_REPORT, lines.join('\n'));
   if (failures.length) throw new Error(failures.join(', '));
 };

@@ -140,7 +140,8 @@ class Project {
     let entry = null;
     for (let dir = path.dirname(p); ; dir = path.dirname(dir)) {
       if (targets.has(fold(dir))) return dir;
-      if (fs.existsSync(path.join(dir, path.basename(dir) + '.spite'))) entry = dir;
+      // A drive has no name, so a `.spite` build folder on it would pass for its entry file.
+      if (path.basename(dir) && fs.existsSync(path.join(dir, path.basename(dir) + '.spite'))) entry = dir;
       if (path.dirname(dir) === dir || this.boundaries.some((b) => fold(b) === fold(dir)) || fs.existsSync(path.join(dir, '.git'))) break;
     }
     return entry || path.dirname(p);
