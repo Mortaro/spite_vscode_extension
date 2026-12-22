@@ -14,6 +14,13 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 - **Find all references**, **go to type definition**, and **rename** for locals and parameters.
 - **Hover** with the signature, and the markdown section the comment above it links to.
 - **Completion** and **parameter hints**, plus a few snippets.
+- **Run buttons** above a program's entry function. `Run` is plain `spite`, which swaps in the files you save while it
+  runs; `Run release` is `spite --release`. Add your own with `spite.runConfigurations`.
+- **Clickable crash reports**: Ctrl+click `game/monster.spite:14` in the terminal to open that line, in loaded folders
+  and the standard library too.
+- **Color swatches** beside texts the library's `Color` reads. They only show the color, they never edit it.
+- **Type hints**, off by default: `Spite: Toggle Type Hints` writes the type beside every variable that leaves it out.
+  Otherwise types show on hover.
 - **Outline**, breadcrumbs, and **symbol search** over the workspace (Ctrl+T).
 - **Links** on `load` paths and on `# docs/page.md#section` comments.
 - **Compiler errors in the editor**: `Spite: Check Program` runs `spite --check`. The compiler also formats and fixes
@@ -26,6 +33,9 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 |---|---|---|
 | `spite.mutedGuards.enabled` | `true` | fade `fallback` and `crash` |
 | `spite.mutedGuards.opacity` | `0.45` | how visible they stay, `1` is not faded |
+| `spite.typeHints.enabled` | `false` | show types beside variables, not only on hover |
+| `spite.runButtons` | `true` | show the run buttons |
+| `spite.runConfigurations` | `[]` | more run buttons, see below |
 | `spite.checkOnSave` | `false` | run `spite --check` on every save |
 | `spite.checkArguments` | `[]` | more flags for it, such as `--client` |
 | `spite.compilerPath` | | the compiler, `spite` from the PATH when empty |
@@ -33,7 +43,17 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 | `spite.index.exclude` | `**/{.spite,.git,node_modules}/**` | files the index skips; add folders of worktrees here |
 | `spite.index.maximumFiles` | `10000` | the most files the index reads |
 
+```json
+"spite.runConfigurations": [
+  { "name": "Character view", "program": "spite_theseus", "arguments": ["--client", "--view=character"] }
+]
+```
+
+`program` is the name of the program's folder; without it every program gets the button.
+
 ## Limits
+
+- The extension reads code and leaves judging and fixing it to the compiler. A type it is not sure of gets no hint.
 
 - The standard library built into `spite.exe` has no files to open: its names resolve only when its source is found.
 - Where a value's type cannot be worked out, F12 lists every member of the program with that name.

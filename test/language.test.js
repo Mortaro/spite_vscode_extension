@@ -7,6 +7,8 @@ const { Project, findLibrary } = require('../src/project');
 const { Analysis } = require('../src/analysis');
 const { parse } = require('../src/parser');
 const { linkedSection } = require('../src/notes');
+const { readColor, namedColors } = require('../src/colors');
+const { readPlaces, resolvePlace } = require('../src/places');
 const { readOutput } = require('../src/output');
 
 const samples = path.join(__dirname, '..', 'samples');
@@ -145,4 +147,50 @@ test('reads what the compiler prints', () => {
   const found = readOutput(output, samples);
   assert.deepStrictEqual(found.map((f) => [path.basename(f.path), f.line, f.kind, f.message]),
     [['a.spite', 5, 'error', 'a P.A has no attribute (in P.P)'], ['b.spite', 2, 'fixed', 'wrote it']]);
+});
+
+test('gives types nobody wrote, and only the ones it is sure of', { skip: !library && 'no standard library on this machine' }, () => {
+  const p = path.join(samples, 'demo', 'typed.spite');
+  const text = [
+    'var count = 3', 'var _names = List<String>()', '', 'func typed(given: Monster?, share: Float) {', '    var troll = Monster("troll", 10)', '    var found = _names[0]', '    crash found', '    var proven = _names[1]', '    var size = proven.length()', '    var unclear = _names[2]',
+    '    var living = [troll]', '    var alive = troll.alive() and count > 2', '    var more = count + 1', '    var half = share * count', '    var mood = troll.mood',
+    '    fallback given', '    var copied = given', '    var what = nothing_known()', '    var line = "a" + "b"', '    var health = troll.copy().health', '}', '',
+  ].join('\n');
+  const { analysis } = open({ [p]: text });
+  assert.deepStrictEqual(analysis.unwrittenTypes(p).map((h) => `${h.name}: ${h.text}`), [
+    'count: Integer', 'found: String?', 'proven: String', 'size: Integer', 'living: List<Monster>', 'alive: Boolean', 'more: Integer', 'mood: Monster.Mood', 'line: String', 'health: Integer',
+  ]);
+});
+
+test('reads colours as the library does', () => {
+  const bytes = (text, named) => { const c = readColor(text, named); return c && c.map((v) => Math.round(v * 255)); };
+  assert.deepStrictEqual(bytes('#ff8000'), [255, 128, 0, 255]);
+  assert.deepStrictEqual(bytes(' #F80c '), [255, 136, 0, 204]);
+  assert.deepStrictEqual(bytes('rgba(255, 0, 50%, 0.5)'), [255, 0, 128, 128]);
+  assert.deepStrictEqual(bytes('hsl(120, 100%, 50%)'), [0, 255, 0, 255]);
+  for (const none of ['#12345', '#', 'rgb(1, 2)', 'rgb(a, b, c)', 'tomato', '']) assert.strictEqual(readColor(none), null, none);
+  assert.deepStrictEqual(bytes('Tomato', new Map([['tomato', '#ff6347']])), [255, 99, 71, 255]);
+});
+
+test('shows a colour name only where a colour is wanted', { skip: !library && 'no standard library on this machine' }, () => {
+  const named = namedColors(fs.readFileSync(path.join(library, 'common', 'spite', 'color.spite'), 'utf8'));
+  assert.ok(named.size > 100 && named.get('tomato') === '#ff6347', `${named.size} names`);
+  const p = path.join(samples, 'demo', 'painted.spite');
+  const text = 'var paint: Color = "tomato"\nvar word: String = "tomato"\nvar hex = "#fff"\nvar issue = "see #fff"\n';
+  const { analysis } = open({ [p]: text });
+  assert.deepStrictEqual(analysis.colors(p, named).map((c) => `${text.slice(0, c.s).split('\n').length} ${text.slice(c.s, c.e)}`), ['1 tomato', '3 #fff']);
+});
+
+test('finds the lines a crash report names', () => {
+  const line = 'spite: the program stopped at demo/monster.spite:14 in Demo.Monster.alive, site 8f08ef15 (value=-9)';
+  assert.deepStrictEqual(readPlaces(line).map((x) => [line.slice(x.start, x.start + x.length), x.line]), [['demo/monster.spite:14', 14]]);
+  assert.strictEqual(readPlaces('spite.frame\ttools/ruler.spite:3\tRuler\tline')[0].written, 'tools/ruler.spite');
+  assert.deepStrictEqual(readPlaces('C:/games/demo/demo.spite:5: error: no'), []);
+  const { project } = open();
+  const entry = path.join(samples, 'demo');
+  assert.deepStrictEqual(resolvePlace(project, 'demo/monster.spite', entry), [monster]);
+  assert.deepStrictEqual(resolvePlace(project, 'demo/arena/arena.spite', null), [path.join(samples, 'demo', 'arena', 'arena.spite')]);
+  assert.deepStrictEqual(resolvePlace(project, 'tools/ruler.spite', entry), [path.join(samples, 'tools', 'ruler.spite')]);
+  assert.deepStrictEqual(resolvePlace(project, 'other/monster.spite', entry), []);
+  if (library) assert.ok(fs.existsSync(resolvePlace(project, 'spite_standard_library://common/spite/list.spite', entry)[0]));
 });

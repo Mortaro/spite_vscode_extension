@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-22
+
+- Run buttons above a program's entry function, with configurations of your own.
+- Places named by crash reports open from the terminal.
+- Color swatches.
+- Type hints, off by default. Hover now says when a type may be null (`Monster?`).
+
 ## 0.1.0 — 2026-12-22
 
 - Go to definition, type definition, references, rename of locals and parameters, hover, completion, parameter hints,

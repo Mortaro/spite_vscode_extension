@@ -2,7 +2,7 @@
   "name": "spite-language",
   "displayName": "Spite",
   "description": "Language support for Spite: go to definition, references, hover, completion, compiler errors, highlighting, and fallback/crash lines you can skim past.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "spite-lang",
   "license": "MIT",
   "engines": {
@@ -55,6 +55,16 @@
         "command": "spite.toggleMutedGuards",
         "title": "Toggle Muted fallback and crash Lines",
         "category": "Spite"
+      },
+      {
+        "command": "spite.run",
+        "title": "Run Program",
+        "category": "Spite"
+      },
+      {
+        "command": "spite.toggleTypeHints",
+        "title": "Toggle Type Hints",
+        "category": "Spite"
       }
     ],
     "configuration": {
@@ -106,6 +116,43 @@
           "type": "number",
           "default": 10000,
           "description": "The most files the workspace index reads. The program of an open file is always read."
+        },
+        "spite.typeHints.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the type of every variable that does not write it. When off, types show on hover only."
+        },
+        "spite.runButtons": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show run buttons above a program's entry function."
+        },
+        "spite.runConfigurations": {
+          "type": "array",
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "More run buttons, such as `{ \"name\": \"Character view\", \"program\": \"spite_theseus\", \"arguments\": [\"--client\", \"--view=character\"] }`. Without `program`, every program gets the button.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "program": {
+                "type": "string",
+                "description": "The name of the program's folder."
+              },
+              "arguments": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -114,7 +161,26 @@
         "editor.tabSize": 4,
         "editor.insertSpaces": true
       }
-    }
+    },
+    "taskDefinitions": [
+      {
+        "type": "spite",
+        "required": [
+          "folder",
+          "name"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "The program's folder."
+          },
+          "name": {
+            "type": "string",
+            "description": "The run configuration."
+          }
+        }
+      }
+    ]
   },
   "scripts": {
     "test": "node --test test/language.test.js test/grammar.test.js",
@@ -136,7 +202,8 @@
       "description": "Running the Spite compiler needs a trusted workspace.",
       "restrictedConfigurations": [
         "spite.compilerPath",
-        "spite.checkArguments"
+        "spite.checkArguments",
+        "spite.runConfigurations"
       ]
     },
     "virtualWorkspaces": false

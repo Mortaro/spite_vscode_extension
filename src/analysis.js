@@ -2,11 +2,13 @@
 // Answers what a name means: its declaration, its type, its uses. Free of any VS Code API.
 const { is, isWord, commentAbove, expressionEnd, readType } = require('./parser');
 const { nameKey, fold } = require('./project');
+const { readColor } = require('./colors');
 const fs = require('fs');
 const path = require('path');
 
 const TEMPLATE_TYPES = new Set(['AttributeDeclaration', 'FunctionDeclaration', 'Argument']);
 const COMPARISONS = new Set(['==', '!=', '===', '!==', '<=', '>=', '<', '>', 'and', 'or']);
+const ARITHMETIC = new Set(['+', '-', '*', '/', '%']);
 const REFLECTION = new Set(['class', 'attributes', 'functions']);
 const GUESS_LIMIT = 40;
 
@@ -136,11 +138,11 @@ class Analysis {
   resolveType(program, node, written, bound = {}) {
     if (!written) return null;
     const name = written.segments.join('.');
-    if (name in bound) return bound[name];
+    if (name in bound) return bound[name] && { ...bound[name], nullable: bound[name].nullable || written.nullable };
     if (name.startsWith('$')) return null;
     const found = this.lookup(program, node, written.segments);
     if (!found) return null;
-    return { ...found, args: written.args.map((arg) => this.resolveType(program, node, arg, bound)) };
+    return { ...found, nullable: written.nullable, args: written.args.map((arg) => this.resolveType(program, node, arg, bound)) };
   }
 
   library(program, name, args = []) {
@@ -157,9 +159,23 @@ class Analysis {
     if (!(declaration.value > 0)) return null;
     if (program.cache.has(declaration)) return program.cache.get(declaration);
     program.cache.set(declaration, null);
-    const type = this.typeOfExpression({ file, program, node }, declaration.stream, declaration.value);
+    let type = this.typeOfExpression({ file, program, node }, declaration.stream, declaration.value);
+    if (type && type.nullable && declaration.kind === 'local') type = this.provenPresent(file, declaration, type);
     program.cache.set(declaration, type);
     return type;
+  }
+
+  /**
+   * The compiler proves some reads are always there (`rows[index]` under `index < rows.count()`). The code tells: a
+   * local whose member is read with no check before it cannot be null. With neither a check nor such a read, unsure.
+   */
+  provenPresent(file, local, type) {
+    const after = file.text.slice(local.e, local.scopeEnd);
+    // `if ready(byte)` hands the value on, it does not check it.
+    const checked = new RegExp(`\\b(?:crash|fallback|if|while|switch|and|or|not) ${local.name}(?=\\s*(?:$|\\n|\\r|\\{|and\\b|or\\b))`).exec(after);
+    const read = new RegExp(`(?<![\\w.])${local.name}(?:\\.|\\[)`).exec(after);
+    if (read && (!checked || read.index < checked.index)) return { ...type, nullable: false };
+    return checked ? type : { ...type, unsure: true };
   }
 
   typeOfExpression(view, stream, start) {
@@ -167,18 +183,51 @@ class Analysis {
     this.depth++;
     try {
       const end = expressionEnd(stream, start);
-      let sign = null;
+      const operands = [start];
       for (let i = start; i < end; i++) {
         const t = stream[i];
         if (i === start && is(t, '<') && t.tagName !== undefined) break;
-        if ((t.k === 'mark' || t.k === 'keyword') && !t.generic && COMPARISONS.has(t.v)) { sign = 'Boolean'; break; }
+        if ((t.k === 'mark' || t.k === 'keyword') && !t.generic) {
+          if (COMPARISONS.has(t.v)) return this.library(view.program, 'Boolean');
+          if (i > operands[operands.length - 1] && ARITHMETIC.has(t.v)) operands.push(i + 1);
+        }
         if (t.match > i) i = t.match;
       }
-      if (sign || is(stream[start], 'not')) return this.library(view.program, 'Boolean');
-      return this.chain(view, stream, start, end).type;
+      if (is(stream[start], 'not')) return this.library(view.program, 'Boolean');
+      if (operands.length > 1) return this.typeOfArithmetic(view, stream, operands, end);
+      const { type } = this.chain(view, stream, start, end);
+      return type && type.nullable && this.mayBeNarrowed(view, stream, start, end) ? { ...type, unsure: true } : type;
     } finally {
       this.depth--;
     }
+  }
+
+  /** The type its operands share; a written number takes the type of what stands beside it. Unsure of any other mix. */
+  typeOfArithmetic(view, stream, operands, end) {
+    const read = operands.map((from, i) => {
+      const to = i + 1 < operands.length ? operands[i + 1] - 1 : end;
+      return { type: this.chain(view, stream, from, to).type, written: stream[from].k === 'number' && to === from + 1 };
+    });
+    const nameOf = (r) => (r.type && r.type.node ? r.type.node.fullName : '');
+    const text = read.find((r) => nameOf(r) === 'Spite.String');
+    if (text) return { ...text.type, nullable: false };
+    const strong = read.filter((r) => !r.written);
+    const judged = strong.length ? strong : read;
+    const first = judged[0].type;
+    if (!first) return null;
+    const alike = judged.every((r) => r.type && nameOf(r) === nameOf(judged[0])) && !(strong.length && read.some((r) => r.written && nameOf(r) === 'Spite.Float' && nameOf(judged[0]) !== 'Spite.Float'));
+    return { ...first, nullable: false, unsure: !alike };
+  }
+
+  /** Whether a check written before this place could have proven the value is there, which its declaration cannot say. */
+  mayBeNarrowed(view, stream, start, end) {
+    const last = stream[end - 1];
+    const f = this.functionAt(view.file, stream[start].s);
+    if (!f || !last || is(last, ')')) return false;
+    const { text } = view.file;
+    const written = text.slice(stream[start].s, last.e);
+    const before = text.slice(f.from, stream[start].s);
+    return before.split('\n').some((line) => /\b(fallback|crash|if|while|switch)\b/.test(line) && line.includes(written));
   }
 
   /** Follows `a.b(c)[d].e` from `start`, stopping before `stop`; answers the type reached. */
@@ -700,7 +749,66 @@ class Analysis {
     if (type.functionValue) return 'Function';
     const name = type.declared ? `${type.node.fullName}.${type.declared.name}` : type.node.fullName;
     const args = (type.args || []).filter(Boolean);
-    return name.replace(/^Spite\./, '') + (args.length ? `<${args.map((a) => this.resolvedText(a)).join(', ')}>` : '');
+    return name.replace(/^Spite\./, '') + (args.length ? `<${args.map((a) => this.resolvedText(a)).join(', ')}>` : '') + (type.nullable ? '?' : '');
+  }
+
+  /** Whether a type is known whole, its arguments included, so it can be shown as a fact. */
+  isCertain(type) {
+    if (!type || type.unsure || type.functionValue || type.named || !(type.node || type.declared)) return false;
+    const wanted = type.declared ? 0 : this.genericsOf(type.node).length;
+    return (type.args || []).length >= wanted && (type.args || []).every((a) => this.isCertain(a));
+  }
+
+  /** Every variable whose type is left out and is not spelled on its own line, with that type. */
+  unwrittenTypes(p) {
+    const view = this.view(p);
+    if (!view) return [];
+    const { file, node, program } = view;
+    const hints = [];
+    for (const d of [...file.variables, ...file.functions.flatMap((f) => f.locals)]) {
+      if (d.type || !(d.value > 0)) continue;
+      const first = d.stream[d.value];
+      const end = expressionEnd(d.stream, d.value);
+      const type = this.typeOfDeclaration(program, this.found(node, file, d));
+      if (!this.isCertain(type)) continue;
+      const made = first && first.k === 'class' && is(d.stream[end - 1], ')') && file.text.slice(first.s).startsWith(this.shortName(view, type));
+      if (!made) hints.push({ offset: d.e, text: this.shortName(view, type), name: d.name, s: d.s });
+    }
+    return hints;
+  }
+
+  /** A type as this file would write it: without the folders the file is in. */
+  shortName(view, type) {
+    let full = type.declared ? `${type.node.fullName}.${type.declared.name}` : type.node.fullName;
+    if (type.declared && type.node === view.node) full = type.declared.name;
+    for (let up = view.node; up && up.parent; up = up.parent) {
+      if (full.startsWith(`${up.fullName}.`)) { full = full.slice(up.fullName.length + 1); break; }
+    }
+    const args = (type.args || []).filter(Boolean).map((a) => this.shortName(view, a));
+    return full.replace(/^Spite\./, '') + (args.length ? `<${args.join(', ')}>` : '') + (type.nullable ? '?' : '');
+  }
+
+  // ---- colours
+
+  colors(p, named) {
+    const view = this.view(p);
+    if (!view) return [];
+    const found = [];
+    for (const stream of view.file.streams) {
+      for (const t of stream) {
+        if (t.k !== 'text' || t.v.length > 60) continue;
+        const written = t.v.slice(1, -1);
+        const value = readColor(written, named);
+        if (!value) continue;
+        if (/^\s*[a-z]+\s*$/i.test(written)) {
+          // "red" is a word like any other unless a colour is wanted there.
+          const wanted = this.wantedType(view, stream, t.i);
+          if (!wanted || !wanted.node || wanted.node.fullName !== 'Spite.Color') continue;
+        }
+        found.push({ s: t.s + 1, e: t.e - 1, value });
+      }
+    }
+    return found;
   }
 
   signature(program, found) {
@@ -716,7 +824,8 @@ class Analysis {
       const lines = d.members.map((m) => `    ${d.kind === 'enum' ? `'${m.name}'` : m.name}${d.kind === 'type' && m.type ? `: ${this.typeText(m.type)}` : ''}`);
       return `${d.kind} ${d.name} {\n${lines.slice(0, 12).join('\n')}${lines.length > 12 ? '\n    # ...' : ''}\n}`;
     }
-    const type = d.type ? this.typeText(d.type) : this.resolvedText(this.typeOfDeclaration(program, found));
+    const read = d.type ? null : this.typeOfDeclaration(program, found);
+    const type = d.type ? this.typeText(d.type) : read && !read.unsure ? this.resolvedText(read) : '';
     return `${d.kind === 'parameter' ? '' : 'var '}${d.name}${type ? `: ${type}` : ''}`;
   }
 

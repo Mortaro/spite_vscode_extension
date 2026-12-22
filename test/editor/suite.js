@@ -66,6 +66,45 @@ exports.run = async () => {
     assert.strictEqual(problem.range.start.line, 3);
     assert.match(problem.message, /shout/);
   });
+  await step('type hints are off until asked for', async () => {
+    const whole = new vscode.Range(0, 0, document.lineCount, 0);
+    assert.strictEqual((await ask('InlayHintProvider', whole)).length, 0);
+    await vscode.workspace.getConfiguration('spite').update('typeHints.enabled', true, vscode.ConfigurationTarget.Global);
+    const hints = (await ask('InlayHintProvider', whole)).map((h) => h.label);
+    assert.ok(hints.includes(': List<Monster>') && hints.includes(': Monster?'), hints.join());
+  });
+  await step('run buttons only on the entry function', async () => {
+    await vscode.workspace.getConfiguration('spite').update('runConfigurations', [{ name: 'Traced', program: 'demo', arguments: ['--trace-fallbacks'] }, { name: 'Other', program: 'game' }], vscode.ConfigurationTarget.Global);
+    const lenses = await ask('CodeLensProvider', 10);
+    assert.deepStrictEqual(lenses.map((l) => l.command.title), ['$(play) Run', '$(play) Run release', '$(play) Traced']);
+    const arena = vscode.Uri.file(path.join(path.dirname(uri.fsPath), 'arena', 'arena.spite'));
+    await vscode.workspace.openTextDocument(arena);
+    assert.strictEqual((await vscode.commands.executeCommand('vscode.executeCodeLensProvider', arena)).length, 0);
+  });
+  await step('run starts the program in its folder', async () => {
+    const folder = path.join(path.dirname(process.env.SPITE_REPORT), 'made');
+    fs.mkdirSync(folder);
+    const entry = vscode.Uri.file(path.join(folder, 'made.spite'));
+    fs.writeFileSync(entry.fsPath, 'func Made() {\n    var file = File("ran.txt")\n    var written = file.write_string("yes")\n    crash written\n}\n');
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(entry));
+    const ended = new Promise((resolve, reject) => {
+      vscode.tasks.onDidEndTaskProcess((e) => resolve(e.exitCode));
+      setTimeout(() => reject(new Error('the task did not end')), 20000);
+    });
+    const [lens] = await vscode.commands.executeCommand('vscode.executeCodeLensProvider', entry, 10);
+    await vscode.commands.executeCommand(lens.command.command, ...lens.command.arguments);
+    assert.strictEqual(await ended, 0);
+    assert.strictEqual(fs.readFileSync(path.join(folder, 'ran.txt'), 'utf8'), 'yes');
+  });
+  await step('swatches', async () => {
+    const painted = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(path.dirname(process.env.SPITE_REPORT), 'made', 'made.spite')));
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(painted.uri, new vscode.Position(0, 0), 'var paint: Color = "#ff8000"\n\n');
+    await vscode.workspace.applyEdit(edit);
+    const [swatch] = await vscode.commands.executeCommand('vscode.executeDocumentColorProvider', painted.uri);
+    assert.strictEqual(painted.getText(swatch.range), '#ff8000');
+    await painted.save();
+  });
   await step('toggle muted guards', async () => {
     await vscode.commands.executeCommand('spite.toggleMutedGuards');
     assert.strictEqual(vscode.workspace.getConfiguration('spite').get('mutedGuards.enabled'), false);

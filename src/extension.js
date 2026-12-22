@@ -6,6 +6,8 @@ const { Project, findLibrary, fold, pascal } = require('./project');
 const { Analysis } = require('./analysis');
 const { KEYWORDS, parse } = require('./parser');
 const { linkedSection } = require('./notes');
+const { namedColors } = require('./colors');
+const { registerRun } = require('./run');
 const { registerCheck } = require('./check');
 
 const SPITE = { language: 'spite', scheme: 'file' };
@@ -26,6 +28,9 @@ function activate(context) {
   let project;
   let analysis;
   let generation = 0;
+  let named = new Map();
+  const read = new vscode.EventEmitter();
+  context.subscriptions.push(read);
 
   const isSpite = (document) => document.languageId === 'spite' && document.uri.scheme === 'file';
   const sync = (document) => { if (isSpite(document)) project.update(document.uri.fsPath, document.getText()); };
@@ -34,6 +39,10 @@ function activate(context) {
     const mine = ++generation;
     project = new Project({ libraryPath: findLibrary(settings().get('standardLibraryPath'), folders()), boundaries: folders() });
     analysis = new Analysis(project);
+    named = new Map();
+    if (project.libraryPath) {
+      try { named = namedColors(fs.readFileSync(path.join(project.libraryPath, 'common', 'spite', 'color.spite'), 'utf8')); } catch { /* a library with no Color */ }
+    }
     vscode.workspace.textDocuments.forEach(sync);
     // The whole workspace is read in the background: it tells which programs load a folder, and feeds the symbol search.
     const found = await vscode.workspace.findFiles('**/*.spite', settings().get('index.exclude') || undefined, settings().get('index.maximumFiles'));
@@ -41,6 +50,7 @@ function activate(context) {
       project.readFromDisk(found[i].fsPath);
       if (i % 40 === 39) await new Promise((resolve) => setImmediate(resolve));
     }
+    if (mine === generation) read.fire();
   }
   start();
 
@@ -232,6 +242,27 @@ function activate(context) {
     },
   }, '.', '\'', ':', '<'));
 
+  add(vscode.languages.registerInlayHintsProvider(SPITE, {
+    onDidChangeInlayHints: read.event,
+    provideInlayHints(document, range) {
+      if (!settings().get('typeHints.enabled')) return [];
+      sync(document);
+      return analysis.unwrittenTypes(document.uri.fsPath)
+        .map((h) => new vscode.InlayHint(document.positionAt(h.offset), `: ${h.text}`, vscode.InlayHintKind.Type))
+        .filter((h) => range.contains(h.position));
+    },
+  }));
+
+  add(vscode.languages.registerColorProvider(SPITE, {
+    provideDocumentColors(document) {
+      sync(document);
+      return analysis.colors(document.uri.fsPath, named)
+        .map((c) => new vscode.ColorInformation(new vscode.Range(document.positionAt(c.s), document.positionAt(c.e)), new vscode.Color(...c.value)));
+    },
+    // The swatch only shows the colour: picking another one leaves the text as it is written.
+    provideColorPresentations: (_, { document, range }) => [new vscode.ColorPresentation(document.getText(range))],
+  }));
+
   // ---- quiet guards
 
   let quiet;
@@ -262,8 +293,10 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((change) => {
       if (change.affectsConfiguration('spite.mutedGuards')) { makeQuiet(); paintAll(); }
       if (change.affectsConfiguration('spite.standardLibraryPath') || change.affectsConfiguration('spite.index')) start();
+      if (change.affectsConfiguration('spite.typeHints') || change.affectsConfiguration('spite.runButtons') || change.affectsConfiguration('spite.runConfigurations')) read.fire();
     }),
     vscode.workspace.onDidChangeWorkspaceFolders(start),
+    vscode.commands.registerCommand('spite.toggleTypeHints', () => settings().update('typeHints.enabled', !settings().get('typeHints.enabled'), vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand('spite.toggleMutedGuards', () => {
       const enabled = settings().get('mutedGuards.enabled');
       return settings().update('mutedGuards.enabled', !enabled, vscode.ConfigurationTarget.Global);
@@ -283,6 +316,7 @@ function activate(context) {
   add(vscode.workspace.onDidDeleteFiles(({ files }) => files.forEach((uri) => project.remove(uri.fsPath))));
   add(vscode.workspace.onDidRenameFiles(({ files }) => files.forEach(({ oldUri }) => project.remove(oldUri.fsPath))));
 
+  registerRun(context, { settings, sync, projectNow: () => project, ready: read.event });
   registerCheck(context, { settings, entryOf: (p) => { project.readFromDisk(p); return project.entryOf(p); }, textOf });
   
 }
