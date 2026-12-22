@@ -4,6 +4,36 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 
 ![fallback and crash lines are faded](images/muted_guards.png)
 
+[Installation](#installation) · [Features](#what-it-does) · [Settings](#settings) · [Limits](#limits) · [Development](#working-on-it)
+
+## Installation
+
+You need [VS Code](https://code.visualstudio.com) 1.75 or newer, [Git](https://git-scm.com) and
+[Node.js](https://nodejs.org) 22 or newer. The extension is not on the Marketplace, so you package it yourself:
+
+```sh
+git clone https://github.com/Mortaro/spite_vscode_extension.git
+cd spite_vscode_extension
+npm install
+npx vsce package --out spite.vsix
+code --install-extension spite.vsix --force
+```
+
+Then run `Developer: Reload Window` from the command palette (Ctrl+Shift+P) and open the folder of a Spite program.
+If `code` is not found, use `Extensions: Install from VSIX...` in the command palette and pick `spite.vsix`.
+
+**The compiler** is needed only by the run buttons and `Spite: Check Program`.
+[Getting started](https://github.com/Mortaro/spite/blob/master/documentation/getting_started.md) installs it. If `spite`
+is not on your PATH, set `spite.compilerPath` to it.
+
+**The standard library's source** is needed to open names such as `List` or `String`. It is found on its own when it is
+in the workspace or beside the compiler. Otherwise clone [Spite](https://github.com/Mortaro/spite) and set
+`spite.standardLibraryPath` to its `standard_library` folder.
+
+**To update**, run `git pull` in the clone, then the last three commands again, and reload the window.
+
+**To uninstall**, run `code --uninstall-extension spite-lang.spite-language`.
+
 ## What it does
 
 - **Go to definition** (F12, Ctrl+click) on classes, functions, attributes, locals, parameters, enum values, tags and
@@ -54,7 +84,6 @@ Language support for [Spite](https://github.com/Mortaro/spite) (`.spite` files).
 ## Limits
 
 - The extension reads code and leaves judging and fixing it to the compiler. A type it is not sure of gets no hint.
-
 - The standard library built into `spite.exe` has no files to open: its names resolve only when its source is found.
 - Where a value's type cannot be worked out, F12 lists every member of the program with that name.
 - A folder with no file of its own is still a class: going to it lists the classes it holds.
